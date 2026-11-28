@@ -19,7 +19,7 @@ export const ENHARMONIC = ['Cb', 'B#', 'Fb', 'E#'];
  * @param {string} orig Original quality using "Maj" or "min"
  * @returns {string[]}
  */
-const alias = (orig) => [orig, orig.replace('min', 'm').replace('Maj', 'M'), orig.replace('min', '-').replace('Maj', 'Δ')]
+const alias = (orig) => [orig, orig.replace('min', 'm').replace('Maj', 'M'), orig.replace('min', '-').replace('Maj', '^')]
 
 /**
  * The set of chord qualities. Organized by level of complexity, then aliases for each chord.
@@ -33,7 +33,7 @@ export const QUALITIES = [
     /********** Triads **********/
     /* Major        */ ['', 'Maj', 'M'],
     /* Minor        */ alias('min'),
-    /* Diminished   */ ['dim', '°'],
+    /* Diminished   */ ['dim', 'o'],
     /* Augmented    */ ['aug', '+'],
 
     /********** Suspensions / NCTs **********/
@@ -45,7 +45,7 @@ export const QUALITIES = [
     /* Dominant     */ ['7'],
     /* Major        */ alias('Maj7'),
     /* Minor        */ alias('min7'),
-    /* Fully-Diminished */ ['dim7', '°7'],
+    /* Fully-Diminished */ ['dim7', 'o7'],
     /* Half-Diminished  */ ['ø7', 'm7b5', ...alias('min7(b5)')],
   ],
 

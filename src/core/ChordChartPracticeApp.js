@@ -1,17 +1,15 @@
-import { COLORS } from './colors.js';
-import { predictNextChord } from './predictNextChord.js';
-import { SettingsManager } from './settingsManager.js'
-import { Player } from './player.js';
 
-const MEASURE_CHAR_LENGTH = 10;
+import { predictNextChord } from './predictNextChord.js';
+import { SettingsMap } from './SettingsMap.js'
 
 /**
  * The core of the app. Draws the interface, handles scheduling future beats, plays the metronome sound. Is there anything it can't do?
+ * @abstract
  */
 export class ChordChartPracticeApp {
   /**
    * Internal state for the app. User-configurable settings are handled by SettingsManager.
-   * @private
+   * @protected
    */
   state = {
     /**
@@ -34,29 +32,25 @@ export class ChordChartPracticeApp {
      * @type {'playing' | 'paused'}
      */
     playState: 'playing',
-
-    settingsOpen: false,
   };
 
-  /** @type {NodeJS.Timeout | null} */ nextBeatTimeout1 = null;
-  /** @type {NodeJS.Timeout | null} */ nextBeatTimeout2 = null;
+  /**
+   * @type {NodeJS.Timeout | number | null}
+   * @private
+   * */ nextBeatTimeout1 = null;
+  /**
+   * @type {NodeJS.Timeout | number | null}
+   * @private
+   * */ nextBeatTimeout2 = null;
 
   /**
    * Manages the user-configurable settings for the app
-   * @private
+   * @protected
    * @readonly
    */
-  settings = new SettingsManager();
-
-  /**
-   * Plays a given sound.
-   * @private
-   * @readonly
-   */
-  player = new Player();
+  settings = new SettingsMap();
 
   constructor() {
-    this.setupKeyboardInput();
     this.mainLoop();
   }
 
@@ -73,79 +67,45 @@ export class ChordChartPracticeApp {
     if (this.state.playState === 'playing') this.scheduleNextBeat();
   }
 
-  /**
-   * @private
-   */
   scheduleNextBeat() {
+    this.cancelNextBeat();
     // use setTimeout over setInterval so changing the tempo "just works"
     const nextBeat = this.state.beat + 1; // freeze the beat to sidestep timing issues
     this.nextBeatTimeout1 = setTimeout(() => this.doMetronome(nextBeat), this.getMSPerBeat() + this.settings.get('metronomeDelay'))
     this.nextBeatTimeout2 = setTimeout(this.mainLoop.bind(this), this.getMSPerBeat());
   }
 
-  /**
-   * Setup keyboard input.
-   * Adapted from https://stackoverflow.com/a/30687420
-   * @private
-   */
-  setupKeyboardInput() {
-    process.stdin.setRawMode(true);
-    process.stdin.resume();
-    process.stdin.setEncoding('utf8');
-    process.stdin.on('data', this.handleKeyboardInput.bind(this));
-  }
-
-  /**
-   * Handle key presses and stuff.
-   * Adapted from https://stackoverflow.com/a/30687420
-   * @param {Buffer} key
-   * @private
-   */
-  handleKeyboardInput(key) {
-    const keyString = key.toString();
-    if (this.state.settingsOpen && this.settings.handleKeyboardInput(keyString)) {
-      // noop, input was handled by settingsManager
-    } else if (keyString === 's') {
-      this.state.settingsOpen = !this.state.settingsOpen;
-      this.settings.selectedRow = 0;
-    } else if (keyString === ' ') {
-      if (this.state.playState === 'paused') {
-        this.state.playState = 'playing';
-        this.scheduleNextBeat();
-      } else {
-        this.state.playState = 'paused';
-        this.nextBeatTimeout1?.close();
-        this.nextBeatTimeout2?.close();
-      }
-    } else {
-      process.exit();
+  cancelNextBeat() {
+    if (this.nextBeatTimeout1?.close) {
+      this.nextBeatTimeout1?.close();
+      this.nextBeatTimeout2?.close();
+    } else if (typeof this.nextBeatTimeout1 === 'number') {
+      clearTimeout(this.nextBeatTimeout1);
+      clearTimeout(this.nextBeatTimeout2);
     }
 
-    // Redraw the interface immediately so the user believes the feedback is real
-    this.drawInterface();
+    this.nextBeatTimeout1 = null;
+    this.nextBeatTimeout2 = null;
   }
 
-  /**
-   * Pad the given measure (chords array) as a string (centered in 10 spaces)
-   * @param {string[]} measure
-   * @private
-   */
-  padMeasure(measure) {
-    const chordsStr = measure.join(' ');
-    const length = Math.max(1, MEASURE_CHAR_LENGTH - chordsStr.length - 1)
-    return ` ${chordsStr}${' '.repeat(length)}`;
+  togglePlayState() {
+    if (this.state.playState === 'paused') {
+      this.state.playState = 'playing';
+      this.scheduleNextBeat();
+    } else {
+      this.state.playState = 'paused';
+      this.cancelNextBeat();
+    }
   }
 
   /**
    * Get the number of milliseconds in a beat.
    * `setTimeout` isn't actually that precise, but that's okay since we're only ever scheduling 1 event into the future.
-   * @private
    */
   getMSPerBeat() { return 60 * 1000 / this.settings.get('tempo'); }
 
   /**
    * Get the progress in the measure, as a number 0-1.
-   * @private
    */
   getMeasureProgress() {
     const p = (this.state.beat % this.settings.get('timeSignature')) / this.settings.get('timeSignature');
@@ -154,39 +114,11 @@ export class ChordChartPracticeApp {
 
   /**
    * Get the progress in the phrase (1 or more measures), as a number 0-1.
-   * @private
    */
   getPhraseProgress() { return this.state.beat / (this.settings.get('timeSignature') * this.getMeasuresPerPhrase()); }
 
   /**
-   * Use ANSI color codes to highlight the given string into a progress bar!
-   * @param {string} string
-   * @param {number} progress Progress in the measure, as a number 0-1
-   * @private
-   */
-  progressBarIfyString(string, progress) {
-    const progressLength = Math.round(progress * string.length);
-    const progressPart = string.substring(0, progressLength);
-    const remainderPart = string.substring(progressLength);
-    return `${COLORS.gray(progressPart)}${remainderPart}`;
-  }
-  
-  /**
-   * Generate the "chord line" of the CLI
-   * @private
-   */
-  genChordLine() {
-    const measures = this.getMeasures();
-    if (this.state.beat > this.settings.get('timeSignature')) measures.splice(0, 1);
-    const [currentMeasure, ...futureMeasures] = measures;
-    const currentMeasureProgressBar = this.progressBarIfyString(this.padMeasure(currentMeasure), this.getMeasureProgress());
-    const futureMeasuresRendered = futureMeasures.map(m => this.padMeasure(m)).join('|');
-    return `|${currentMeasureProgressBar}|${COLORS.dim(futureMeasuresRendered)} `; // Space on the end because cursor is ugly
-  }
-
-  /**
    * Get the number of chords per measure
-   * @private
    * @returns {number}
    */
   getChordsPerMeasure() {
@@ -211,7 +143,6 @@ export class ChordChartPracticeApp {
 
   /**
    * Divide state.chords into measure arrays, where each one is an array of one or more chord strings (can be `%` for "repeat the last chord")
-   * @private
    */
   getMeasures() {
     /** @type {string[][]} */ const measures = [];
@@ -259,8 +190,6 @@ export class ChordChartPracticeApp {
 
   /**
    * Plays the metronome sound. Called from the "main loop" on each beat.
-   * @param {number} beat
-   * @private
    */
   doMetronome(beat) {
     beat = beat % this.settings.get('timeSignature');
@@ -276,19 +205,18 @@ export class ChordChartPracticeApp {
   }
 
   /**
+   * Play a metronome tick sound
+   * @abstract
+   */
+  playMetronomeTick() {
+    throw new Error('playMetronomeTick must be overridden')
+  }
+
+  /**
    * Draw the interface. Runs in the "main loop" on each beat, or on keyboard input
-   * @private
+   * @abstract
    */
   drawInterface() {
-    console.clear();
-    if (this.state.settingsOpen) {
-      this.settings.drawInterface();
-    } else {
-      console.log(COLORS.dim('Play/Pause: [space]'));
-      console.log(COLORS.dim('Open Settings: [s]'));
-      console.log(COLORS.dim('Press any other key to exit.'));
-      console.log('');
-    }
-    process.stdout.write(this.genChordLine()); // use stdout.write just to keep cursor on this line.
+    throw new Error('drawInterface must be overridden')
   }
 }

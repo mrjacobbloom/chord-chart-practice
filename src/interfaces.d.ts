@@ -50,7 +50,7 @@ namespace Setting {
   }
 }
 
-type Setting<N extends Setting.Name> = Setting.Setting<SettingsToTypesMap<N>>;
+type Setting<N extends Setting.Name = Setting.Name> = Setting.Setting<SettingsToTypesMap<N>>;
 
 namespace Cadence {
   type Chord = {
