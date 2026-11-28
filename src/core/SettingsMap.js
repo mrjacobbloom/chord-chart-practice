@@ -1,5 +1,3 @@
-import { COLORS } from '../cli/colors.js';
-
 /**
  * Manages the user-configurable settings for the app
  */
@@ -37,12 +35,29 @@ export class SettingsMap {
   }
 
   /**
+   * Get a setting's value, as a display string
+   * @param {Setting.Name | number} nameOrIndex
+   * @returns {string}
+   */
+  getDisplayValue(nameOrIndex) {
+    const setting = typeof nameOrIndex === 'number' ? this.settings[nameOrIndex] : this.settings.find(s => s.name === nameOrIndex);
+    if (!setting) return '';
+
+    let displayValue = String(setting.value);
+    if (setting.type === 'boolean') displayValue = setting.value ? 'ON' : 'OFF';
+    if (setting.type === 'enum') displayValue = setting.enum[/** @type {any} */ (setting.value)];
+    if ('valueSuffix' in setting) displayValue += setting.valueSuffix;
+    return displayValue;
+  }
+
+  /**
    * Increase the value of the given setting, by setting name or index
    * @param {Setting.Name | number} nameOrIndex
    * @public
    */
   increment(nameOrIndex) {
     const setting = typeof nameOrIndex === 'number' ? this.settings[nameOrIndex] : this.settings.find(s => s.name === nameOrIndex);
+    if (!setting) return;
     if (setting.type === 'boolean') {
       setting.value = !setting.value
     } else if (setting.type === 'number') {
@@ -60,6 +75,7 @@ export class SettingsMap {
    */
   decrement(nameOrIndex) {
     const setting = typeof nameOrIndex === 'number' ? this.settings[nameOrIndex] : this.settings.find(s => s.name === nameOrIndex);
+    if (!setting) return;
     if (setting.type === 'boolean') {
       setting.value = !setting.value
     } else if (setting.type === 'number') {
@@ -76,5 +92,12 @@ export class SettingsMap {
    */
   map(cb) {
     return this.settings.map(cb);
+  }
+
+  /**
+   * Get the number of configurable settings.
+   */
+  getLength() {
+    return this.settings.length;
   }
 }

@@ -6,7 +6,7 @@ import { COLORS } from './colors.js';
  */
 export class SettingsViewer {
 
-  /** @type {SettingsMap} */ settings = null;
+  /** @type {SettingsMap} */ settings;
 
   selectedRow = 0;
 
@@ -29,12 +29,12 @@ export class SettingsViewer {
     switch (keyString) {
       case '\u001B\u005B\u0041': { // up
         this.selectedRow--;
-        if (this.selectedRow < 0) this.selectedRow = this.settings.length - 1;
+        if (this.selectedRow < 0) this.selectedRow = this.settings.getLength() - 1;
         break;
       }
       case '\u001B\u005B\u0042': { // down
         this.selectedRow++;
-        if (this.selectedRow > this.settings.length - 1) this.selectedRow = 0;
+        if (this.selectedRow > this.settings.getLength() - 1) this.selectedRow = 0;
         break;
       }
       case '\u001B\u005B\u0043': { // right
@@ -57,11 +57,8 @@ export class SettingsViewer {
     console.log(COLORS.dim('Press any other key to exit.'));
     console.log('');
     this.settings.map((setting, index) => {
-      let prettyValue = String(setting.value);
-      if (setting.type === 'boolean') prettyValue = setting.value ? 'ON' : 'OFF';
-      if (setting.type === 'enum') prettyValue = setting.enum[/** @type {any} */ (setting.value)];
-      if (setting.valueSuffix) prettyValue += setting.valueSuffix;
-      const line = `${setting.displayName}: ${prettyValue}`;
+      const displayValue = this.settings.getDisplayValue(setting.name);
+      const line = `${setting.displayName}: ${displayValue}`;
       console.log(index === this.selectedRow ? COLORS.gray(line) : line)
     });
     console.log('');

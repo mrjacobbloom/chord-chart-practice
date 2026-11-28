@@ -1,12 +1,12 @@
 
-import { predictNextChord } from './predictNextChord.js';
+import { ChordGenerator } from './ChordGenerator.js';
 import { SettingsMap } from './SettingsMap.js'
 
 /**
- * The core of the app. Draws the interface, handles scheduling future beats, plays the metronome sound. Is there anything it can't do?
+ * The model of the app. Handles choosing chords and scheduling beats
  * @abstract
  */
-export class ChordChartPracticeApp {
+export class ChordChartPracticeAppCore {
   /**
    * Internal state for the app. User-configurable settings are handled by SettingsManager.
    * @protected
@@ -50,7 +50,16 @@ export class ChordChartPracticeApp {
    */
   settings = new SettingsMap();
 
-  constructor() {
+  // @ts-expect-error
+  /** @type {ChordGenerator} */ chordGenerator
+
+  /**
+   * Must be called by subclass to inject dependencies and start the app.
+   * @param {Tonal} Tonal
+   * @param {Cadence[]} CADENCE_DATA
+   */
+  init(Tonal, CADENCE_DATA) {
+    this.chordGenerator = new ChordGenerator(Tonal, CADENCE_DATA, this.settings);
     this.mainLoop();
   }
 
@@ -62,7 +71,7 @@ export class ChordChartPracticeApp {
     this.state.beat += 1;
     if (this.state.beat === 1 || this.getPhraseProgress() > 1) this.nextPhrase();
 
-    this.drawInterface();
+    this.onBeat();
 
     if (this.state.playState === 'playing') this.scheduleNextBeat();
   }
@@ -76,12 +85,12 @@ export class ChordChartPracticeApp {
   }
 
   cancelNextBeat() {
-    if (this.nextBeatTimeout1?.close) {
-      this.nextBeatTimeout1?.close();
-      this.nextBeatTimeout2?.close();
-    } else if (typeof this.nextBeatTimeout1 === 'number') {
+    if (typeof this.nextBeatTimeout1 === 'number') {
       clearTimeout(this.nextBeatTimeout1);
-      clearTimeout(this.nextBeatTimeout2);
+      clearTimeout(/** @type {number} */ (this.nextBeatTimeout2));
+    } else if (this.nextBeatTimeout1?.close) {
+      this.nextBeatTimeout1.close();
+      (/** @type {NodeJS.Timeout} */ (this.nextBeatTimeout2)).close();
     }
 
     this.nextBeatTimeout1 = null;
@@ -142,7 +151,7 @@ export class ChordChartPracticeApp {
   }
 
   /**
-   * Divide state.chords into measure arrays, where each one is an array of one or more chord strings (can be `%` for "repeat the last chord")
+   * Divide state.chords into the measure arrays that should be displayed, where each one is an array of one or more chord strings (can be `%` for "repeat the last chord")
    */
   getMeasures() {
     /** @type {string[][]} */ const measures = [];
@@ -162,6 +171,10 @@ export class ChordChartPracticeApp {
         }
       }
     }
+
+    const measuresIntoPhrase = Math.floor((this.state.beat - 1) / this.settings.get('timeSignature'));
+    if (measuresIntoPhrase > 0) measures.splice(0, measuresIntoPhrase);
+
     return measures;
   }
   
@@ -175,14 +188,7 @@ export class ChordChartPracticeApp {
     const deletedChords = this.state.chords.splice(0, this.getChordsPerPhrase()); // pop-front the previous phrase
     let prev2 = [...this.state.history, ...deletedChords, ...this.state.chords].slice(-2);
     while(this.state.chords.length < this.getChordsPerPhrase() * (this.settings.get('lookahead') + 1)) {
-      const nextChord = predictNextChord({
-        chord1String: prev2[0],
-        chord2String: prev2[1],
-        prediction: this.settings.get('prediction'),
-        complexity: this.settings.get('complexity'),
-        bassNotes: this.settings.get('bassNotes'),
-        accidentals: this.settings.get('accidentals')
-      });
+      const nextChord = this.chordGenerator.predictNextChord(prev2[0], prev2[1]);
       this.state.chords.push(nextChord);
       prev2 = [prev2[1], nextChord];
     }
@@ -190,33 +196,33 @@ export class ChordChartPracticeApp {
 
   /**
    * Plays the metronome sound. Called from the "main loop" on each beat.
+   * @param {number} beat
    */
   doMetronome(beat) {
     beat = beat % this.settings.get('timeSignature');
     if (this.settings.get('metronome') !== 0) {
       if (beat === 1) {
-        this.player.play('resources/high2.mp3');
+        this.playMetronomeSound(true);
       } else if (this.settings.get('metronome') === 2 && beat % 2 === 1) {
-        this.player.play('resources/low2.mp3');
+        this.playMetronomeSound(false);
       } else if (this.settings.get('metronome') === 3) {
-        this.player.play('resources/low2.mp3');
+        this.playMetronomeSound(false);
       }
     }
   }
 
   /**
-   * Play a metronome tick sound
+   * Play a metronome tick sound.
+   * @param {boolean} isFirstBeat
    * @abstract
    */
-  playMetronomeTick() {
+  playMetronomeSound(isFirstBeat) {
     throw new Error('playMetronomeTick must be overridden')
   }
 
   /**
-   * Draw the interface. Runs in the "main loop" on each beat, or on keyboard input
+   * Hook for subclasses to run code on each beat
    * @abstract
    */
-  drawInterface() {
-    throw new Error('drawInterface must be overridden')
-  }
+  onBeat() { }
 }

@@ -1,4 +1,8 @@
-import { ChordChartPracticeApp } from '../core/ChordChartPracticeApp.js';
+import Tonal from 'tonal';
+import path from 'path';
+import fs from 'fs';
+
+import { ChordChartPracticeAppCore } from '../core/ChordChartPracticeAppCore.js';
 import { COLORS } from './colors.js';
 import { Player } from './Player.js';
 import { SettingsViewer } from './SettingsViewer.js';
@@ -6,12 +10,12 @@ import { SettingsViewer } from './SettingsViewer.js';
 const MEASURE_CHAR_LENGTH = 10;
 
 /**
- * The core of the app. Draws the interface, handles scheduling future beats, plays the metronome sound. Is there anything it can't do?
+ * The CLI version of the chord chart practice tool. Implements the CLI renderer and metronome sound player.
  */
-export class CLIChordChartPracticeApp extends ChordChartPracticeApp {
+export class CLIChordChartPracticeApp extends ChordChartPracticeAppCore {
 
   settingsOpen = false;
-  /** @type {SettingsViewer} */ settingsViewer = null;
+  /** @type {SettingsViewer} */ settingsViewer;
 
   /**
    * Plays a given sound.
@@ -23,8 +27,14 @@ export class CLIChordChartPracticeApp extends ChordChartPracticeApp {
   constructor() {
     super();
 
+    const cadenceDataPath = path.resolve('./resources/cadenceData.json');
+    const cadenceDataRaw = fs.readFileSync(cadenceDataPath, 'utf-8');
+    const CADENCE_DATA = JSON.parse(cadenceDataRaw);
+
     this.settingsViewer = new SettingsViewer(this.settings);
     this.setupKeyboardInput();
+
+    this.init(Tonal, CADENCE_DATA);
   }
 
   /**
@@ -51,7 +61,7 @@ export class CLIChordChartPracticeApp extends ChordChartPracticeApp {
       // noop, input was handled by settingsManager
     } else if (keyString === 's') {
       this.settingsOpen = !this.settingsOpen;
-      this.settings.selectedRow = 0;
+      this.settingsViewer.selectedRow = 0;
     } else if (keyString === ' ') {
       this.togglePlayState();
     } else {
@@ -91,21 +101,26 @@ export class CLIChordChartPracticeApp extends ChordChartPracticeApp {
    * @private
    */
   genChordLine() {
-    const measures = this.getMeasures();
-    if (this.state.beat > this.settings.get('timeSignature')) measures.splice(0, 1);
-    const [currentMeasure, ...futureMeasures] = measures;
+    const [currentMeasure, ...futureMeasures] = this.getMeasures();
     const currentMeasureProgressBar = this.progressBarIfyString(this.padMeasure(currentMeasure), this.getMeasureProgress());
     const futureMeasuresRendered = futureMeasures.map(m => this.padMeasure(m)).join('|');
     return `|${currentMeasureProgressBar}|${COLORS.dim(futureMeasuresRendered)} `; // Space on the end because cursor is ugly
   }
 
-  playMetronomeTick(isFirstBeat) {
+  /**
+   * Play a metronome tick sound.
+   * @param {boolean} isFirstBeat 
+   */
+  playMetronomeSound(isFirstBeat) {
     this.player.play(isFirstBeat ? 'resources/high2.mp3' : 'resources/low2.mp3');
+  }
+
+  onBeat() {
+    this.drawInterface();
   }
 
   /**
    * Draw the interface. Runs in the "main loop" on each beat, or on keyboard input
-   * @private
    */
   drawInterface() {
     console.clear();

@@ -27,13 +27,13 @@ namespace Setting {
   type Setting =
   | {
     type: 'boolean';
-    name: string;
+    name: Setting.Name;
     displayName: string;
     value: boolean; // default value is just the initial value of value
   }
   | {
     type: 'number';
-    name: string;
+    name: Setting.Name;
     displayName: string;
     valueSuffix?: string; // literally just for the `${n}/4`
     value: number; // default value is just the initial value of value
@@ -43,14 +43,14 @@ namespace Setting {
   }
   | {
     type: 'enum';
-    name: string;
+    name: Setting.Name;
     displayName: string;
     value: number; // default value is just the initial value of value
     enum: string[];
   }
 }
 
-type Setting<N extends Setting.Name = Setting.Name> = Setting.Setting<SettingsToTypesMap<N>>;
+type Setting = Setting.Setting;
 
 namespace Cadence {
   type Chord = {
@@ -80,3 +80,9 @@ namespace Cadence {
  * Represents the motion and qualities of any 3 neighboring chords in the iReal 1300
  */
 type Cadence = Cadence.Cadence;
+
+type Tonal = {
+  Note: import('tonal').Note;
+  Chord: import('tonal').Chord;
+  Interval: import('tonal').Interval;
+};

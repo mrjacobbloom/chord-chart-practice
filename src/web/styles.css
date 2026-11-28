@@ -1,0 +1,70 @@
+html, body {
+  height: 100%;
+}
+
+body {
+  font-family: sans-serif;
+  box-sizing: border-box;
+  display: flex;
+  margin: 0;
+  justify-content: center;
+}
+
+main {
+  background-color: #eee;
+  padding: 20px;
+  flex: 0 1 800px;
+}
+
+#chordsArea {
+  border: 3px solid white;
+  padding: 10px;
+  margin-bottom: 1em;
+  overflow: hidden;
+  min-width: none;
+  display: flex;
+}
+
+.measure {
+  border-left: 3px solid #bbb;
+  color: #ccc;
+  display: flex;
+  flex-basis: 150px;
+  padding: 10px;
+  gap: 10px;
+  justify-content: space-between;
+  animation: .4s ease-in 0s measure-fade-in;
+}
+
+@keyframes measure-fade-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+.measure:last-child {
+  border-right: 3px solid #bbb;
+}
+
+.measure.current {
+  color: black;
+  background-image: linear-gradient(to right, #bbb, #bbb var(--measure-progress), transparent var(--measure-progress));
+}
+
+.chord {
+  display: flex;
+  position: relative;
+}
+
+.chord-tonic {
+  font-size: 45px;
+}
+.chord-symbol {
+  font-size: 25px;
+  min-width: 3ex; /* room for bass note below */
+}
+.chord-bass {
+  font-size: 25px;
+  position: absolute;
+  bottom: 0;
+  right: 0;
+}

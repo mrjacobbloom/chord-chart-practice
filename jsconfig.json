@@ -3,5 +3,5 @@
     "types": ["node"],
     "checkJs": true,
   },
-  "include": ["src/*", "src/core/predictNextChord.js", "src/cli/Player.js", "src/cli/colors.js", "src/core/chordPractice.js", "src/core/SettingsMap.js"]
+  "include": ["src/**/*"]
 }
