@@ -7,10 +7,10 @@ export class SettingsMap {
    * @private
    */
    settings = [
-    { name: 'tempo', displayName: 'Tempo', type: 'number', value: 100, min: 20, increment: 5 },
+    { name: 'tempo', displayName: 'Tempo', type: 'number', value: 100, min: 20, max: 250, increment: 5, valueSuffix: ' BPM' },
     { name: 'timeSignature', displayName: 'Time Signature', type: 'number', value: 4, min: 1, max: 12, valueSuffix: '/4' },
     { name: 'chordDuration', displayName: 'Chord Duration', type: 'enum', value: 2, enum: ['1 Beat', '2 Beats', '1 Measure', '2 Measures'] },
-    { name: 'lookahead', displayName: 'Phrase Look-ahead', type: 'number', value: 2, min: 0 },
+    { name: 'lookahead', displayName: 'Phrase Look-ahead', type: 'number', value: 2, min: 0, max: 6 },
     { name: 'prediction', displayName: 'Chord Changes', type: 'enum', value: 1, enum: ['Random', 'Smart'] },
     { name: 'complexity', displayName: 'Chord Complexity', type: 'enum', value: 3, enum: ['Triads & Suspensions', '7ths', 'Chord Extensions', 'Altered Chords'] },
     { name: 'accidentals', displayName: 'Accidentals', type: 'enum', value: 2, enum: ['None', 'Avoid Enharmonics (ex. no Cb)', 'Single-Accidentals', 'Double-Accidentals'] },
@@ -32,6 +32,21 @@ export class SettingsMap {
       throw new Error(`Setting "${name}" not found!`);
     }
     return /** @type {any} */ (setting.value);
+  }
+
+  /**
+   * Set the given setting to the given value. Does NOT validate the value is in bounds!!!!
+   * @template {Setting.Name} N
+   * @param {N} name 
+   * @param {Setting.ValueTypeOf<N>} value
+   * @public
+   */
+  set(name, value) {
+    const setting = this.settings.find(s => s.name === name);
+    if (!setting) {
+      throw new Error(`Setting "${name}" not found!`);
+    }
+    setting.value = value;
   }
 
   /**

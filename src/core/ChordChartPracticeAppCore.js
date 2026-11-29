@@ -29,7 +29,7 @@ export class ChordChartPracticeAppCore {
     history: ['D-7', 'G7'],
 
     /**
-     * @type {'playing' | 'paused'}
+     * @type {PlayState}
      */
     playState: 'playing',
   };
@@ -97,14 +97,20 @@ export class ChordChartPracticeAppCore {
     this.nextBeatTimeout2 = null;
   }
 
-  togglePlayState() {
-    if (this.state.playState === 'paused') {
-      this.state.playState = 'playing';
+  /**
+   * Toggle the play state or swt it to a specific value
+   * @param {PlayState} newPlayState 
+   * @returns {PlayState} The new play state
+   */
+  togglePlayState(newPlayState = this.state.playState === 'paused' ? 'playing' : 'paused') {
+    this.state.playState = newPlayState;
+    if (newPlayState === 'playing') {
       this.scheduleNextBeat();
     } else {
-      this.state.playState = 'paused';
       this.cancelNextBeat();
     }
+
+    return this.state.playState;
   }
 
   /**
@@ -187,10 +193,14 @@ export class ChordChartPracticeAppCore {
     this.state.history = [this.state.history[1], this.state.chords[0]];
     const deletedChords = this.state.chords.splice(0, this.getChordsPerPhrase()); // pop-front the previous phrase
     let prev2 = [...this.state.history, ...deletedChords, ...this.state.chords].slice(-2);
-    while(this.state.chords.length < this.getChordsPerPhrase() * (this.settings.get('lookahead') + 1)) {
+    const targetChordsLength = this.getChordsPerPhrase() * (this.settings.get('lookahead') + 1);
+    while(this.state.chords.length < targetChordsLength) {
       const nextChord = this.chordGenerator.predictNextChord(prev2[0], prev2[1]);
       this.state.chords.push(nextChord);
       prev2 = [prev2[1], nextChord];
+    }
+    while(this.state.chords.length > targetChordsLength) {
+      this.state.chords.pop();
     }
   }
 

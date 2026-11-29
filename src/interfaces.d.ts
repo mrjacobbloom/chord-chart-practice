@@ -81,6 +81,11 @@ namespace Cadence {
  */
 type Cadence = Cadence.Cadence;
 
+/**
+ * The state of the app: either playing or paused
+ */
+type PlayState = 'playing' | 'paused';
+
 type Tonal = {
   Note: import('tonal').Note;
   Chord: import('tonal').Chord;

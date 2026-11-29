@@ -7,6 +7,7 @@ class WebChordChartPracticeApp extends ChordChartPracticeAppCore {
 
   CHORD_PARTS = /([A-G][b#x]*)([^/]*)(?:\/(.+))?/;
 
+  $pauseButton = /** @type {HTMLButtonElement} */ (document.querySelector('#pauseButton'));
   $chordsArea = /** @type {HTMLDivElement} */ (document.querySelector('#chordsArea'));
   $settingsArea = /** @type {HTMLDivElement} */ (document.querySelector('#settingsArea'));
   /** @type {HTMLDivElement} */ $currentMeasure = /** @type {any} */ (null);
@@ -18,8 +19,20 @@ class WebChordChartPracticeApp extends ChordChartPracticeAppCore {
   constructor() {
     super();
 
+    // Browsers mute audio before interaction so respect that
+    this.settings.set('metronome', 0);
+
     this.buildSettingsArea();
     this.buildChordsArea();
+
+    this.$pauseButton.addEventListener('click', () => {
+      const newPlayState = this.togglePlayState();
+      if (newPlayState === 'paused') {
+        this.$pauseButton.textContent = 'Play'
+      } else {
+        this.$pauseButton.textContent = 'Pause'
+      }
+    });
 
     fetch('./resources/cadenceData.json')
       .then(response => response.json())
@@ -39,39 +52,59 @@ class WebChordChartPracticeApp extends ChordChartPracticeAppCore {
   buildSettingsArea() {
     this.$settingsArea.innerHTML = '';
     this.settings.map(setting => {
+      // Don't show a UI for this metronomeDelay, trust browser playback to be more dependable than CLI
+      if (setting.name === 'metronomeDelay') return;
+
       const $container = document.createElement('div');
       const $title = document.createElement('strong');
       $title.textContent = `${setting.displayName}:`
 
-      const $value = document.createElement('span');
-      $value.textContent = this.settings.getDisplayValue(setting.name);
 
-      const $decrButton = document.createElement('button');
-      $decrButton.type = 'button';
-      $decrButton.textContent = '-'
-      $decrButton.addEventListener('click', () => {
-        this.settings.decrement(setting.name);
-        $value.textContent = this.settings.getDisplayValue(setting.name);
-      });
-
-      const $incrButton = document.createElement('button');
-      $incrButton.type = 'button';
-      $incrButton.textContent = '+'
-      $incrButton.addEventListener('click', () => {
-        this.settings.increment(setting.name);
-        $value.textContent = this.settings.getDisplayValue(setting.name);
-      });
-
-      $container.append(
-        $title,
-        ' ',
-        $value,
-        ' ',
-        $decrButton,
-        ' ',
-        $incrButton
-      );
+      $container.append($title, ' ');
       this.$settingsArea.append($container);
+
+      if (setting.type === 'number') {
+        const $value = document.createElement('span');
+        $value.textContent = this.settings.getDisplayValue(setting.name);
+
+        const $input = document.createElement('input');
+        $input.type = 'range';
+        $input.min = String(setting.min || '');
+        $input.max = String(setting.max || '');
+        $input.step = String(setting.increment || '');
+        $input.valueAsNumber = setting.value;
+        $input.addEventListener('change', () => {
+          this.settings.set(setting.name, $input.valueAsNumber);
+          $value.textContent = this.settings.getDisplayValue(setting.name);
+        });
+
+        $container.append(
+          $value,
+          ' ',
+          $input
+        );
+      } else if (setting.type === 'boolean') {
+        const $checkbox = document.createElement('input');
+        $checkbox.type = 'checkbox';
+        $checkbox.checked = setting.value;
+        $checkbox.addEventListener('change', () => {
+          this.settings.set(setting.name, $checkbox.checked)
+        });
+        $container.append($checkbox);
+      } else if (setting.type === 'enum') {
+        const $select = document.createElement('select');
+        for (let i = 0; i < setting.enum.length; i++) {
+          const $option = document.createElement('option');
+          $option.value = String(i);
+          $option.textContent = setting.enum[i];
+          $select.append($option);
+        }
+        $select.value = String(setting.value);
+        $select.addEventListener('change', () => {
+          setting.value = Number($select.value);
+        });
+        $container.append($select);
+      }
     });
   }
 
