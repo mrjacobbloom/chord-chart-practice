@@ -21,7 +21,7 @@ class WebChordChartPracticeApp extends ChordChartPracticeAppCore {
     this.buildSettingsArea();
     this.buildChordsArea();
 
-    fetch('../../resources/cadenceData.json')
+    fetch('./resources/cadenceData.json')
       .then(response => response.json())
       .then(CADENCE_DATA => {
         this.init((/** @type {any} */ (window)).Tonal, CADENCE_DATA);
