@@ -12,7 +12,7 @@
   },
   "scripts": {
     "start": "node src/cli/index.js",
-    "serve": "npx http-server --cors -o ./src/web",
+    "serve": "npx http-server --cors -o .",
     "test": "echo \"no tests\"",
     "genCadenceData": "node util/genCadenceData.mjs"
   },
