@@ -21,7 +21,7 @@ main {
   padding: 10px;
   margin-bottom: 1em;
   width: calc(800px - (2 * 20px));
-  overflow: hidden;
+  overflow: clip;
 }
 
 #chordsArea {
@@ -68,7 +68,4 @@ main {
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-}
-.chord-bass {
-  
 }
