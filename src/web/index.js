@@ -73,7 +73,7 @@ class WebChordChartPracticeApp extends ChordChartPracticeAppCore {
         $input.max = String(setting.max || '');
         $input.step = String(setting.increment || '');
         $input.valueAsNumber = setting.value;
-        $input.addEventListener('change', () => {
+        $input.addEventListener('input', () => {
           this.settings.set(setting.name, $input.valueAsNumber);
           $value.textContent = this.settings.getDisplayValue(setting.name);
         });
@@ -162,6 +162,10 @@ class WebChordChartPracticeApp extends ChordChartPracticeAppCore {
         console.warn(`Could not parse chord: ${chordStr}`);
       }
 
+      if (String(symbol) === String(undefined)) {
+        console.warn('The unparseable symbol thing happened again', { chordStr, tonic, symbol, bass });
+      }
+
       const $chord = document.createElement('div');
       $chord.classList.add('chord');
       $measure.append($chord);
@@ -171,18 +175,22 @@ class WebChordChartPracticeApp extends ChordChartPracticeAppCore {
       $tonic.textContent = tonic;
       $chord.append($tonic);
 
+      const $rightSide = document.createElement('div');
+      $rightSide.classList.add('chord-right-side');
+      $chord.append($rightSide);
+
       if (symbol) {
         const $symbol = document.createElement('div');
         $symbol.classList.add('chord-symbol');
         $symbol.textContent = symbol;
-        $chord.append($symbol);
+        $rightSide.append($symbol);
       }
 
       if (bass) {
         const $bass = document.createElement('div');
         $bass.classList.add('chord-bass');
         $bass.textContent = `/${bass}`; // @todo make slash pretty
-        $chord.append($bass);
+        $rightSide.append($bass);
       }
     }
   }
@@ -206,7 +214,6 @@ class WebChordChartPracticeApp extends ChordChartPracticeAppCore {
     // get $futureMeasures to the right length
     this.buildFutureMeasures(futureMeasures.length)
     
-
     this.setMeasureContent(this.$currentMeasure, currentMeasure);
     for (let i = 0; i < futureMeasures.length; i++) {
       this.setMeasureContent(this.$futureMeasures[i], futureMeasures[i]);

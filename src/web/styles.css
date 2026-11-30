@@ -16,12 +16,15 @@ main {
   flex: 0 1 800px;
 }
 
-#chordsArea {
+#chordsAreaContainer {
   border: 3px solid white;
   padding: 10px;
   margin-bottom: 1em;
+  width: calc(800px - (2 * 20px));
   overflow: hidden;
-  min-width: none;
+}
+
+#chordsArea {
   display: flex;
 }
 
@@ -53,18 +56,19 @@ main {
 .chord {
   display: flex;
   position: relative;
+  line-height: 1;
 }
 
 .chord-tonic {
-  font-size: 45px;
+  font-size: 50px;
 }
-.chord-symbol {
+.chord-right-side {
   font-size: 25px;
-  min-width: 3ex; /* room for bass note below */
+  text-wrap-mode: nowrap;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
 }
 .chord-bass {
-  font-size: 25px;
-  position: absolute;
-  bottom: 0;
-  right: 0;
+  
 }

@@ -178,6 +178,8 @@ export class ChordChartPracticeAppCore {
       }
     }
 
+    if (measure.length) measures.push(measure);
+
     const measuresIntoPhrase = Math.floor((this.state.beat - 1) / this.settings.get('timeSignature'));
     if (measuresIntoPhrase > 0) measures.splice(0, measuresIntoPhrase);
 
